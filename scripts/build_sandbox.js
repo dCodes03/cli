@@ -115,14 +115,14 @@ const packageVersion = JSON.parse(
 ).version;
 
 chmodSync(
-  join(cliPackageDir, 'dist', `blackbox-cli-blackbox-cli-${packageVersion}.tgz`),
+  join(cliPackageDir, 'dist', `blackbox_ai-blackbox-cli-${packageVersion}.tgz`),
   0o755,
 );
 chmodSync(
   join(
     corePackageDir,
     'dist',
-    `blackbox-cli-blackbox-cli-core-${packageVersion}.tgz`,
+    `blackbox_ai-blackbox-cli-core-${packageVersion}.tgz`,
   ),
   0o755,
 );
