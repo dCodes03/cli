@@ -121,16 +121,25 @@ export interface GeminiCLIExtension {
 export interface FileFilteringOptions {
   respectGitIgnore: boolean;
   respectGeminiIgnore: boolean;
+  enableRecursiveFileSearch?: boolean;
+  disableFuzzySearch?: boolean;
+  globalExcludes?: string[];
 }
 // For memory files
 export const DEFAULT_MEMORY_FILE_FILTERING_OPTIONS: FileFilteringOptions = {
   respectGitIgnore: false,
   respectGeminiIgnore: true,
+  enableRecursiveFileSearch: true,
+  disableFuzzySearch: false,
+  globalExcludes: [],
 };
 // For all other files
 export const DEFAULT_FILE_FILTERING_OPTIONS: FileFilteringOptions = {
   respectGitIgnore: true,
   respectGeminiIgnore: true,
+  enableRecursiveFileSearch: true,
+  disableFuzzySearch: false,
+  globalExcludes: [],
 };
 export class MCPServerConfig {
   constructor(
@@ -205,6 +214,7 @@ export interface ConfigParameters {
     respectGeminiIgnore?: boolean;
     enableRecursiveFileSearch?: boolean;
     disableFuzzySearch?: boolean;
+    globalExcludes?: string[];
   };
   checkpointing?: boolean;
   proxy?: string;
@@ -296,6 +306,7 @@ export class Config {
     respectGeminiIgnore: boolean;
     enableRecursiveFileSearch: boolean;
     disableFuzzySearch: boolean;
+    globalExcludes: string[];
   };
   private fileDiscoveryService: FileDiscoveryService | null = null;
   private gitService: GitService | undefined = undefined;
@@ -408,11 +419,15 @@ export class Config {
       enableRecursiveFileSearch:
         params.fileFiltering?.enableRecursiveFileSearch ?? true,
       disableFuzzySearch: params.fileFiltering?.disableFuzzySearch ?? false,
+      globalExcludes: params.fileFiltering?.globalExcludes ?? [],
     };
     this.checkpointing = params.checkpointing ?? false;
     this.proxy = params.proxy;
     this.cwd = params.cwd ?? process.cwd();
     this.fileDiscoveryService = params.fileDiscoveryService ?? null;
+    if (this.fileDiscoveryService) {
+      this.fileDiscoveryService.setGlobalExcludes(this.fileFiltering.globalExcludes);
+    }
     this.bugCommand = params.bugCommand;
     this.model = params.model;
     this.extensionContextFilePaths = params.extensionContextFilePaths ?? [];
@@ -818,17 +833,10 @@ export class Config {
 
   /**
    * Gets custom file exclusion patterns from configuration.
-   * TODO: This is a placeholder implementation. In the future, this could
-   * read from settings files, CLI arguments, or environment variables.
+   * Returns patterns defined in the global settings.
    */
   getCustomExcludes(): string[] {
-    // Placeholder implementation - returns empty array for now
-    // Future implementation could read from:
-    // - User settings file
-    // - Project-specific configuration
-    // - Environment variables
-    // - CLI arguments
-    return [];
+    return this.fileFiltering.globalExcludes;
   }
 
   getCheckpointingEnabled(): boolean {
@@ -850,6 +858,7 @@ export class Config {
   getFileService(): FileDiscoveryService {
     if (!this.fileDiscoveryService) {
       this.fileDiscoveryService = new FileDiscoveryService(this.targetDir);
+      this.fileDiscoveryService.setGlobalExcludes(this.fileFiltering.globalExcludes);
     }
     return this.fileDiscoveryService;
   }

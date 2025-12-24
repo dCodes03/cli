@@ -673,6 +673,7 @@ export async function loadCliConfig(
       enableRecursiveFileSearch:
         settings.context?.fileFiltering?.enableRecursiveFileSearch,
       disableFuzzySearch: settings.context?.fileFiltering?.disableFuzzySearch,
+      globalExcludes: settings.context?.fileFiltering?.globalExcludes,
     },
     checkpointing:
       argv.checkpointing || settings.general?.checkpointing?.enabled,

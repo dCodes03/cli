@@ -66,12 +66,14 @@ In addition to a project settings file, a project's `.blackboxcli` directory can
     - **`respectGitIgnore`** (boolean): Whether to respect .gitignore patterns when discovering files. When set to `true`, git-ignored files (like `node_modules/`, `dist/`, `.env`) are automatically excluded from @ commands and file listing operations.
     - **`enableRecursiveFileSearch`** (boolean): Whether to enable searching recursively for filenames under the current tree when completing @ prefixes in the prompt.
     - **`disableFuzzySearch`** (boolean): When `true`, disables the fuzzy search capabilities when searching for files, which can improve performance on projects with a large number of files.
+    - **`globalExcludes`** (array of strings): Global file exclusion patterns that apply to all projects. These patterns are combined with default exclusions and project-specific .blackboxignore files. Supports glob patterns.
   - **Example:**
     ```json
     "fileFiltering": {
       "respectGitIgnore": true,
       "enableRecursiveFileSearch": false,
-      "disableFuzzySearch": true
+      "disableFuzzySearch": true,
+      "globalExcludes": ["dist/", ".DS_Store", "**/*.pyc", "**/__pycache__/**"]
     }
     ```
 

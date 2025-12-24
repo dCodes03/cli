@@ -76,7 +76,7 @@ export function SettingsDialog({
   );
 
   // Preserve pending changes across scope switches
-  type PendingValue = boolean | number | string;
+  type PendingValue = boolean | number | string | unknown[];
   const [globalPendingChanges, setGlobalPendingChanges] = useState<
     Map<string, PendingValue>
   >(new Map());
@@ -237,7 +237,34 @@ export function SettingsDialog({
 
   const startEditing = (key: string, initial?: string) => {
     setEditingKey(key);
-    const initialValue = initial ?? '';
+    let initialValue = initial ?? '';
+
+    if (!initial) {
+      const definition = getSettingDefinition(key);
+      const type = definition?.type;
+      if (type === 'array') {
+        // For arrays, initialize with current value as JSON
+        const path = key.split('.');
+        const currentValue = getNestedValue(pendingSettings, path);
+        const defaultValue = getDefaultValue(key);
+        const effectiveValue = currentValue !== undefined && currentValue !== null
+          ? currentValue
+          : defaultValue;
+        initialValue = JSON.stringify(effectiveValue || []);
+      } else if (type === 'number' || type === 'string') {
+        // For numbers/strings, initialize with current value
+        const path = key.split('.');
+        const currentValue = getNestedValue(pendingSettings, path);
+        const defaultValue = getDefaultValue(key);
+        const effectiveValue = currentValue !== undefined && currentValue !== null
+          ? currentValue
+          : defaultValue;
+        initialValue = effectiveValue !== undefined && effectiveValue !== null
+          ? String(effectiveValue)
+          : '';
+      }
+    }
+
     setEditBuffer(initialValue);
     setEditCursorPos(cpLen(initialValue)); // Position cursor at end of initial value
   };
@@ -254,7 +281,7 @@ export function SettingsDialog({
       return;
     }
 
-    let parsed: string | number;
+    let parsed: string | number | unknown[];
     if (type === 'number') {
       const numParsed = Number(editBuffer.trim());
       if (Number.isNaN(numParsed)) {
@@ -265,6 +292,19 @@ export function SettingsDialog({
         return;
       }
       parsed = numParsed;
+    } else if (type === 'array') {
+      try {
+        parsed = JSON.parse(editBuffer.trim());
+        if (!Array.isArray(parsed)) {
+          throw new Error('Not an array');
+        }
+      } catch {
+        // Invalid JSON array; cancel edit
+        setEditingKey(null);
+        setEditBuffer('');
+        setEditCursorPos(0);
+        return;
+      }
     } else {
       // For strings, use the buffer as is.
       parsed = editBuffer;
@@ -368,6 +408,7 @@ export function SettingsDialog({
             if (type === 'number') {
               pasted = key.sequence.replace(/[^0-9\-+.]/g, '');
             }
+            // For arrays, strings, allow all characters
             if (pasted) {
               setEditBuffer((b) => {
                 const before = cpSlice(b, 0, editCursorPos);
@@ -479,7 +520,8 @@ export function SettingsDialog({
           const currentItem = items[activeSettingIndex];
           if (
             currentItem?.type === 'number' ||
-            currentItem?.type === 'string'
+            currentItem?.type === 'string' ||
+            currentItem?.type === 'array'
           ) {
             startEditing(currentItem.value);
           } else {
@@ -698,6 +740,34 @@ export function SettingsDialog({
                 : defaultValue;
             const isDifferentFromDefault =
               effectiveCurrentValue !== defaultValue;
+
+            if (isDifferentFromDefault || isModified) {
+              displayValue += '*';
+            }
+          } else if (item.type === 'array') {
+            // For arrays, get the actual current value from pending settings
+            const path = item.value.split('.');
+            const currentValue = getNestedValue(pendingSettings, path);
+
+            const defaultValue = getDefaultValue(item.value);
+
+            if (currentValue !== undefined && currentValue !== null) {
+              displayValue = JSON.stringify(currentValue);
+            } else {
+              displayValue =
+                defaultValue !== undefined && defaultValue !== null
+                  ? JSON.stringify(defaultValue)
+                  : '[]';
+            }
+
+            // Add * if value differs from default OR if currently being modified
+            const isModified = modifiedSettings.has(item.value);
+            const effectiveCurrentValue =
+              currentValue !== undefined && currentValue !== null
+                ? currentValue
+                : defaultValue;
+            const isDifferentFromDefault =
+              JSON.stringify(effectiveCurrentValue) !== JSON.stringify(defaultValue);
 
             if (isDifferentFromDefault || isModified) {
               displayValue += '*';

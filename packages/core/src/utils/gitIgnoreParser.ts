@@ -51,7 +51,7 @@ export class GitIgnoreParser implements GitIgnoreFilter {
     this.addPatterns(patterns);
   }
 
-  private addPatterns(patterns: string[]) {
+  addPatterns(patterns: string[]): void {
     this.ig.add(patterns);
     this.patterns.push(...patterns);
   }

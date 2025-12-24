@@ -14,11 +14,13 @@ const GEMINI_IGNORE_FILE_NAME = '.blackboxignore';
 export interface FilterFilesOptions {
   respectGitIgnore?: boolean;
   respectGeminiIgnore?: boolean;
+  respectGlobalExcludes?: boolean;
 }
 
 export class FileDiscoveryService {
   private gitIgnoreFilter: GitIgnoreFilter | null = null;
   private geminiIgnoreFilter: GitIgnoreFilter | null = null;
+  private globalExcludesFilter: GitIgnoreFilter | null = null;
   private projectRoot: string;
 
   constructor(projectRoot: string) {
@@ -39,6 +41,19 @@ export class FileDiscoveryService {
       // ignore file not found
     }
     this.geminiIgnoreFilter = gParser;
+  }
+
+  /**
+   * Sets global exclude patterns that apply across all projects
+   */
+  setGlobalExcludes(patterns: string[]): void {
+    if (patterns.length > 0) {
+      const parser = new GitIgnoreParser(this.projectRoot);
+      parser.addPatterns(patterns);
+      this.globalExcludesFilter = parser;
+    } else {
+      this.globalExcludesFilter = null;
+    }
   }
 
   /**
@@ -100,6 +115,9 @@ export class FileDiscoveryService {
     if (respectGeminiIgnore && this.shouldGeminiIgnoreFile(filePath)) {
       return true;
     }
+    if (this.globalExcludesFilter && this.globalExcludesFilter.isIgnored(filePath)) {
+      return true;
+    }
     return false;
   }
 
@@ -107,6 +125,10 @@ export class FileDiscoveryService {
    * Returns loaded patterns from .blackboxignore
    */
   getGeminiIgnorePatterns(): string[] {
-    return this.geminiIgnoreFilter?.getPatterns() ?? [];
+    const patterns = this.geminiIgnoreFilter?.getPatterns() ?? [];
+    if (this.globalExcludesFilter) {
+      patterns.push(...this.globalExcludesFilter.getPatterns());
+    }
+    return patterns;
   }
 }

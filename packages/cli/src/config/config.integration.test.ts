@@ -119,6 +119,24 @@ describe('Configuration Integration Tests', () => {
 
       expect(config.getFileFilteringRespectGitIgnore()).toBe(true);
     });
+
+    it('should load global exclude patterns from configuration', async () => {
+      const configParams: ConfigParameters = {
+        cwd: '/tmp',
+        contentGeneratorConfig: TEST_CONTENT_GENERATOR_CONFIG,
+        embeddingModel: 'test-embedding-model',
+        sandbox: false,
+        targetDir: tempDir,
+        debugMode: false,
+        fileFiltering: {
+          globalExcludes: ['dist/', '.DS_Store', '**/*.pyc'],
+        },
+      };
+
+      const config = new Config(configParams);
+
+      expect(config.getCustomExcludes()).toEqual(['dist/', '.DS_Store', '**/*.pyc']);
+    });
   });
 
   describe('Configuration Integration', () => {
